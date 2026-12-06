@@ -1,0 +1,378 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and Belgaum neighborhood preferences for a signed-in Belgaum Swaps member.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name shown on listings and swap chats."
+        },
+        "belgaumArea": {
+          "type": "string",
+          "description": "Preferred Belgaum locality (e.g., Tilakwadi, Shahapur, Camp)."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short optional community bio."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL."
+        },
+        "swapsCompleted": {
+          "type": "integer",
+          "description": "Count of completed swap exchanges."
+        },
+        "itemsGivenFree": {
+          "type": "integer",
+          "description": "Count of completed free giveaways."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was last updated."
+        }
+      },
+      "required": ["userId", "displayName", "belgaumArea", "swapsCompleted", "itemsGivenFree", "createdAt", "updatedAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "A second-hand item listed for Swap or Free Giveaway in Belgaum.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who posted the listing."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Display name of the listing owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Item name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the item."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Mobiles & Electronics",
+            "Laptops & Computers",
+            "Furniture",
+            "Home Appliances",
+            "Clothes & Shoes",
+            "Books & Education",
+            "Toys & Baby Products",
+            "Bicycles & Sports",
+            "Kitchen Items",
+            "Tools & Hardware",
+            "Vehicles & Accessories",
+            "Other Items"
+          ],
+          "description": "Marketplace category."
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["NEW", "LIKE_NEW", "GOOD", "USED"],
+          "description": "Physical condition of the item."
+        },
+        "area": {
+          "type": "string",
+          "description": "Belgaum neighborhood/area where the item is located."
+        },
+        "city": {
+          "type": "string",
+          "enum": ["Belgaum"],
+          "description": "Fixed city identifier for Belgaum."
+        },
+        "listingType": {
+          "type": "string",
+          "enum": ["SWAP", "FREE"],
+          "description": "Whether the item is available for Swap or Free Giveaway."
+        },
+        "wantedItem": {
+          "type": "string",
+          "description": "Desired item in exchange when listingType is SWAP."
+        },
+        "flexibleExchange": {
+          "type": "boolean",
+          "description": "Whether the owner is open to flexible swap offers."
+        },
+        "photos": {
+          "type": "array",
+          "description": "Up to 5 compressed base64 data URIs or asset references for item photographs."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "RESERVED", "COMPLETED"],
+          "description": "Lifecycle status of the listing."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Community listing visibility token."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when listing was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when listing was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "title",
+        "description",
+        "category",
+        "condition",
+        "area",
+        "city",
+        "listingType",
+        "wantedItem",
+        "flexibleExchange",
+        "photos",
+        "status",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SwapRequest": {
+      "title": "SwapRequest",
+      "description": "A swap proposal or free giveaway claim between two Belgaum community members.",
+      "type": "object",
+      "properties": {
+        "listingId": {
+          "type": "string",
+          "description": "Document ID of the target listing."
+        },
+        "listingTitle": {
+          "type": "string",
+          "description": "Denormalized title of the target listing."
+        },
+        "listingCategory": {
+          "type": "string",
+          "description": "Denormalized category of the target listing."
+        },
+        "listingArea": {
+          "type": "string",
+          "description": "Denormalized Belgaum locality of the target listing."
+        },
+        "listingPhoto": {
+          "type": "string",
+          "description": "Optional thumbnail of the target listing."
+        },
+        "requestType": {
+          "type": "string",
+          "enum": ["SWAP", "FREE"],
+          "description": "Whether this is a swap request or a free giveaway request."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the listing owner."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Display name of the listing owner."
+        },
+        "requesterId": {
+          "type": "string",
+          "description": "UID of the user sending the request."
+        },
+        "requesterName": {
+          "type": "string",
+          "description": "Display name of the requester."
+        },
+        "participantIds": {
+          "type": "array",
+          "description": "Two-element array [ownerId, requesterId] for scoped participant queries."
+        },
+        "offeredListingId": {
+          "type": "string",
+          "description": "Optional document ID of the requester's offered listing."
+        },
+        "offeredItemTitle": {
+          "type": "string",
+          "description": "Title of the item offered in exchange (for SWAP)."
+        },
+        "message": {
+          "type": "string",
+          "description": "Initial swap pitch or free pickup note."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "ACCEPTED", "REJECTED", "COMPLETED", "CANCELLED"],
+          "description": "Current workflow state of the request."
+        },
+        "ownerConfirmed": {
+          "type": "boolean",
+          "description": "Whether the listing owner confirmed exchange completion."
+        },
+        "requesterConfirmed": {
+          "type": "boolean",
+          "description": "Whether the requester confirmed exchange completion."
+        },
+        "lastMessageText": {
+          "type": "string",
+          "description": "Preview of the latest negotiation chat message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when request was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when request was last updated."
+        }
+      },
+      "required": [
+        "listingId",
+        "listingTitle",
+        "listingCategory",
+        "listingArea",
+        "listingPhoto",
+        "requestType",
+        "ownerId",
+        "ownerName",
+        "requesterId",
+        "requesterName",
+        "participantIds",
+        "offeredListingId",
+        "offeredItemTitle",
+        "message",
+        "status",
+        "ownerConfirmed",
+        "requesterConfirmed",
+        "lastMessageText",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A negotiation or meetup chat message inside a swap/giveaway request.",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "description": "Parent swap_requests document ID."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "UID of the message sender."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Display name of the sender."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body."
+        },
+        "participantIds": {
+          "type": "array",
+          "description": "Denormalized [ownerId, requesterId] from parent request for flat list authorization."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when message was sent."
+        }
+      },
+      "required": ["requestId", "senderId", "senderName", "text", "participantIds", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app activity notification for swap proposals, giveaway requests, approvals, and completions.",
+      "type": "object",
+      "properties": {
+        "recipientId": {
+          "type": "string",
+          "description": "UID of the user receiving the notification."
+        },
+        "actorId": {
+          "type": "string",
+          "description": "UID of the user who triggered the notification."
+        },
+        "actorName": {
+          "type": "string",
+          "description": "Display name of the actor."
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Related swap_requests document ID."
+        },
+        "listingTitle": {
+          "type": "string",
+          "description": "Title of the related item listing."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["SWAP_REQUEST", "FREE_REQUEST", "ACCEPTED", "REJECTED", "CONFIRMED", "COMPLETED", "NEW_MESSAGE"],
+          "description": "Notification category."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short notification headline."
+        },
+        "body": {
+          "type": "string",
+          "description": "Notification details."
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Whether the recipient has read this notification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when notification was created."
+        }
+      },
+      "required": ["recipientId", "actorId", "actorName", "requestId", "listingTitle", "type", "title", "body", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated profile and Belgaum neighborhood preferences."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Per-user activity notifications linked to shared swap or giveaway requests."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Belgaum community marketplace listings for Swap and Free Giveaway."
+    },
+    "/swap_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/SwapRequest" },
+      "description": "Participant-scoped swap proposals and free giveaway requests."
+    },
+    "/swap_requests/{requestId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time negotiation and meetup chat messages scoped to the two request participants."
+    }
+  }
+}

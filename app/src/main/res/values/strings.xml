@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Belgaum Swaps</string>
+    <string name="app_tagline">Swap It. Share It. Give It Away.</string>
+    <string name="city_belgaum">Belgaum</string>
+    <string name="search_placeholder">What are you looking for?</string>
+    <string name="action_swap_items">Swap Items</string>
+    <string name="action_give_away_free">Give Away FREE</string>
+    <string name="action_explore_items">Explore Items</string>
+    <string name="badge_free">FREE</string>
+    <string name="badge_swap">SWAP</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="auth_subtitle">Belgaum\'s trusted zero-money neighborhood marketplace. Exchange items you don\'t need or give them away free.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_add">Post</string>
+    <string name="nav_swaps">Swaps</string>
+    <string name="nav_profile">Profile</string>
+    <string name="section_popular_categories">Popular Categories</string>
+    <string name="section_recently_added">Recently Added</string>
+    <string name="section_available_for_swap">Available for Swapping</string>
+    <string name="section_free_giveaways">Free Giveaway Items</string>
+    <string name="section_nearby_listings">Nearby in Belgaum</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_location_selector">Select Belgaum location</string>
+    <string name="cd_back">Go back</string>
+    <string name="cd_app_logo">Belgaum Swaps logo</string>
+    <string name="cd_hero_banner">Belgaum neighbors sharing items</string>
+    <string name="cd_community_art">Community item exchange illustration</string>
+</resources>

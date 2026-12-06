@@ -1,0 +1,371 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'Mobiles & Electronics',
+        'Laptops & Computers',
+        'Furniture',
+        'Home Appliances',
+        'Clothes & Shoes',
+        'Books & Education',
+        'Toys & Baby Products',
+        'Bicycles & Sports',
+        'Kitchen Items',
+        'Tools & Hardware',
+        'Vehicles & Accessories',
+        'Other Items'
+      ];
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.belgaumArea is string && data.belgaumArea.size() >= 1 && data.belgaumArea.size() <= 60 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.swapsCompleted is int && data.swapsCompleted >= 0 && data.swapsCompleted <= 100000 &&
+             data.itemsGivenFree is int && data.itemsGivenFree >= 0 && data.itemsGivenFree <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidListing(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.condition in ['NEW', 'LIKE_NEW', 'GOOD', 'USED'] &&
+             data.area is string && data.area.size() >= 2 && data.area.size() <= 60 &&
+             data.city == 'Belgaum' &&
+             data.listingType in ['SWAP', 'FREE'] &&
+             data.wantedItem is string && data.wantedItem.size() <= 120 &&
+             (data.listingType != 'SWAP' || data.wantedItem.size() >= 2) &&
+             data.flexibleExchange is bool &&
+             data.photos is list && data.photos.size() <= 5 &&
+             (data.photos.size() == 0 || (data.photos[0] is string && data.photos[0].size() <= 140000)) &&
+             data.status in ['ACTIVE', 'RESERVED', 'COMPLETED'] &&
+             data.visibility == 'PUBLIC' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSwapRequest(data) {
+      return data.listingId is string && isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             data.listingCategory is string && data.listingCategory.size() >= 1 && data.listingCategory.size() <= 60 &&
+             data.listingArea is string && data.listingArea.size() >= 1 && data.listingArea.size() <= 60 &&
+             data.listingPhoto is string && data.listingPhoto.size() <= 140000 &&
+             data.requestType in ['SWAP', 'FREE'] &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60 &&
+             data.requesterId is string && data.requesterId.size() >= 1 && data.requesterId.size() <= 128 &&
+             data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 60 &&
+             data.ownerId != data.requesterId &&
+             data.participantIds is list && data.participantIds.size() == 2 &&
+             data.ownerId in data.participantIds &&
+             data.requesterId in data.participantIds &&
+             data.offeredListingId is string && data.offeredListingId.size() <= 128 &&
+             data.offeredItemTitle is string && data.offeredItemTitle.size() <= 120 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.status in ['PENDING', 'ACCEPTED', 'REJECTED', 'COMPLETED', 'CANCELLED'] &&
+             data.ownerConfirmed is bool &&
+             data.requesterConfirmed is bool &&
+             data.lastMessageText is string && data.lastMessageText.size() <= 300 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return data.requestId is string && isValidId(data.requestId) &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 600 &&
+             data.participantIds is list && data.participantIds.size() == 2 &&
+             (data.participantIds.size() == 0 || data.participantIds[0] is string) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidNotification(data) {
+      return data.recipientId is string && data.recipientId.size() >= 1 && data.recipientId.size() <= 128 &&
+             data.actorId is string && data.actorId.size() >= 1 && data.actorId.size() <= 128 &&
+             data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 60 &&
+             data.requestId is string && isValidId(data.requestId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             data.type in ['SWAP_REQUEST', 'FREE_REQUEST', 'ACCEPTED', 'REJECTED', 'CONFIRMED', 'COMPLETED', 'NEW_MESSAGE'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 300 &&
+             data.read is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- Users Collection (Owner-Isolated Profile & Notifications) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'belgaumArea', 'swapsCompleted', 'itemsGivenFree', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'belgaumArea', 'bio', 'photoUrl', 'swapsCompleted', 'itemsGivenFree', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'belgaumArea', 'bio', 'photoUrl', 'swapsCompleted', 'itemsGivenFree', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /notifications/{notificationId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(notificationId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notificationId) &&
+                         incoming().keys().hasAll(['recipientId', 'actorId', 'actorName', 'requestId', 'listingTitle', 'type', 'title', 'body', 'read', 'createdAt']) &&
+                         incoming().keys().hasOnly(['recipientId', 'actorId', 'actorName', 'requestId', 'listingTitle', 'type', 'title', 'body', 'read', 'createdAt']) &&
+                         isValidNotification(incoming()) &&
+                         incoming().recipientId == userId &&
+                         incoming().actorId == request.auth.uid &&
+                         incoming().read == false &&
+                         exists(/databases/$(database)/documents/swap_requests/$(incoming().requestId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/swap_requests/$(incoming().requestId)).data.participantIds &&
+                         userId in get(/databases/$(database)/documents/swap_requests/$(incoming().requestId)).data.participantIds;
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notificationId) &&
+                         request.auth.uid == userId &&
+                         isValidNotification(incoming()) &&
+                         incoming().recipientId == existing().recipientId &&
+                         incoming().actorId == existing().actorId &&
+                         incoming().requestId == existing().requestId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(notificationId) && request.auth.uid == userId;
+      }
+    }
+
+    // --- Marketplace Listings Collection ---
+    match /listings/{listingId} {
+      allow get: if isSignedIn() &&
+                    isValidId(listingId) &&
+                    (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'ownerName', 'title', 'description', 'category',
+                         'condition', 'area', 'city', 'listingType', 'wantedItem',
+                         'flexibleExchange', 'photos', 'status', 'visibility',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'ownerName', 'title', 'description', 'category',
+                         'condition', 'area', 'city', 'listingType', 'wantedItem',
+                         'flexibleExchange', 'photos', 'status', 'visibility',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidListing(incoming()) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().visibility == 'PUBLIC';
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                       existing().status != 'COMPLETED' &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().city == existing().city &&
+                       incoming().visibility == existing().visibility &&
+                       (
+                         // Action: Owner edits item listing details
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'description', 'category', 'condition', 'area',
+                             'listingType', 'wantedItem', 'flexibleExchange', 'photos', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action: Owner updates listing status (ACTIVE -> RESERVED / COMPLETED)
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       existing().ownerId == request.auth.uid;
+    }
+
+    // --- Swap & Free Giveaway Requests Collection ---
+    match /swap_requests/{requestId} {
+      allow get: if isSignedIn() &&
+                    isValidId(requestId) &&
+                    request.auth.uid in existing().participantIds;
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid in resource.data.participantIds;
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().keys().hasAll([
+                         'listingId', 'listingTitle', 'listingCategory', 'listingArea', 'listingPhoto',
+                         'requestType', 'ownerId', 'ownerName', 'requesterId', 'requesterName',
+                         'participantIds', 'offeredListingId', 'offeredItemTitle', 'message',
+                         'status', 'ownerConfirmed', 'requesterConfirmed', 'lastMessageText',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'listingId', 'listingTitle', 'listingCategory', 'listingArea', 'listingPhoto',
+                         'requestType', 'ownerId', 'ownerName', 'requesterId', 'requesterName',
+                         'participantIds', 'offeredListingId', 'offeredItemTitle', 'message',
+                         'status', 'ownerConfirmed', 'requesterConfirmed', 'lastMessageText',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSwapRequest(incoming()) &&
+                       incoming().requesterId == request.auth.uid &&
+                       incoming().ownerId != request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().ownerConfirmed == false &&
+                       incoming().requesterConfirmed == false &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.ownerId == incoming().ownerId &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'ACTIVE';
+
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isValidSwapRequest(incoming()) &&
+                       !(existing().status in ['COMPLETED', 'REJECTED', 'CANCELLED']) &&
+                       incoming().listingId == existing().listingId &&
+                       incoming().listingTitle == existing().listingTitle &&
+                       incoming().listingCategory == existing().listingCategory &&
+                       incoming().listingArea == existing().listingArea &&
+                       incoming().listingPhoto == existing().listingPhoto &&
+                       incoming().requestType == existing().requestType &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().ownerName == existing().ownerName &&
+                       incoming().requesterId == existing().requesterId &&
+                       incoming().requesterName == existing().requesterName &&
+                       incoming().participantIds == existing().participantIds &&
+                       incoming().offeredListingId == existing().offeredListingId &&
+                       incoming().offeredItemTitle == existing().offeredItemTitle &&
+                       incoming().message == existing().message &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Owner accepts or rejects a PENDING request
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           existing().status == 'PENDING' &&
+                           incoming().status in ['ACCEPTED', 'REJECTED'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         ) ||
+                         // Action 2: Requester cancels their PENDING request
+                         (
+                           existing().requesterId == request.auth.uid &&
+                           existing().status == 'PENDING' &&
+                           incoming().status == 'CANCELLED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         ) ||
+                         // Action 3: Owner confirms exchange or marks transaction completed
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           existing().status == 'ACCEPTED' &&
+                           incoming().ownerConfirmed == true &&
+                           incoming().status in ['ACCEPTED', 'COMPLETED'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['ownerConfirmed', 'status', 'updatedAt'])
+                         ) ||
+                         // Action 4: Requester confirms exchange (completes if owner already confirmed)
+                         (
+                           existing().requesterId == request.auth.uid &&
+                           existing().status == 'ACCEPTED' &&
+                           incoming().requesterConfirmed == true &&
+                           (
+                             (existing().ownerConfirmed == true && incoming().status == 'COMPLETED') ||
+                             (existing().ownerConfirmed == false && incoming().status == 'ACCEPTED')
+                           ) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['requesterConfirmed', 'status', 'updatedAt'])
+                         ) ||
+                         // Action 5: Participant updates latest chat preview text
+                         (
+                           request.auth.uid in existing().participantIds &&
+                           existing().status in ['PENDING', 'ACCEPTED'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageText', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if false;
+
+      // --- Negotiation & Meetup Chat Messages Subcollection ---
+      match /messages/{messageId} {
+        allow get: if isSignedIn() &&
+                      isValidId(requestId) &&
+                      isValidId(messageId) &&
+                      request.auth.uid in existing().participantIds;
+
+        allow list: if isSignedIn() &&
+                       request.auth.uid in resource.data.participantIds;
+
+        allow create: if isSignedIn() &&
+                         isValidId(requestId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['requestId', 'senderId', 'senderName', 'text', 'participantIds', 'createdAt']) &&
+                         incoming().keys().hasOnly(['requestId', 'senderId', 'senderName', 'text', 'participantIds', 'createdAt']) &&
+                         isValidChatMessage(incoming()) &&
+                         incoming().requestId == requestId &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().participantIds &&
+                         exists(/databases/$(database)/documents/swap_requests/$(requestId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/swap_requests/$(requestId)).data.participantIds &&
+                         incoming().participantIds == get(/databases/$(database)/documents/swap_requests/$(requestId)).data.participantIds &&
+                         get(/databases/$(database)/documents/swap_requests/$(requestId)).data.status in ['PENDING', 'ACCEPTED'];
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

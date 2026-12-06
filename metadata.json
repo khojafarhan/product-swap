@@ -1,0 +1,6 @@
+{
+  "name": "Belgaum Swaps",
+  "description": "Local community marketplace for Belgaum (Belagavi) to swap items, give away unwanted items for free, and connect with neighbors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
