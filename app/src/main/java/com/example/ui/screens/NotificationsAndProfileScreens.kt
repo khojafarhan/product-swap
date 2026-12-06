@@ -294,7 +294,7 @@ fun ProfileScreen(
     onUpdateProfile: (displayName: String, belgaumArea: String, bio: String) -> Unit,
     onOpenListing: (String) -> Unit,
     onOpenAddItem: (ListingType) -> Unit,
-    onSignOut: () -> Unit,
+    onSignOut: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val profile = (userProfileState as? UiState.Success)?.data
@@ -564,24 +564,26 @@ fun ProfileScreen(
             }
         }
 
-        // Sign Out Action
-        item {
-            Spacer(modifier = Modifier.height(6.dp))
-            OutlinedButton(
-                onClick = onSignOut,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.7f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .testTag("sign_out_button")
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Sign Out", style = MaterialTheme.typography.titleSmall)
+        // Sign Out Action (shown only when authentication is enabled)
+        if (onSignOut != null) {
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = onSignOut,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.7f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("sign_out_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Sign Out", style = MaterialTheme.typography.titleSmall)
+                }
+                Spacer(modifier = Modifier.height(12.dp))
             }
-            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }

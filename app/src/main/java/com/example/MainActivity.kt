@@ -40,22 +40,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -63,17 +56,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.data.BelgaumSwapsRepository
 import com.example.data.ListingStatus
 import com.example.data.ListingType
 import com.example.data.SwapRequestStatus
 import com.example.data.UiState
-import com.example.data.authStateFlow
-import com.example.data.signOutUser
 import com.example.ui.ExploreFilterType
 import com.example.ui.MarketplaceViewModel
 import com.example.ui.screens.AddItemScreen
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.ListingDetailScreen
@@ -86,10 +75,6 @@ import com.example.ui.theme.CrispWhite
 import com.example.ui.theme.ForestGreen
 import com.example.ui.theme.GiveawayAmber
 import com.example.ui.theme.MintContainer
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 
 const val ROUTE_HOME = "home"
 const val ROUTE_EXPLORE = "explore"
@@ -122,60 +107,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             BelgaumSwapsTheme {
-                BelgaumSwapsRoot()
+                BelgaumSwapsApp()
             }
         }
     }
 }
 
 @Composable
-fun BelgaumSwapsRoot(auth: FirebaseAuth = Firebase.auth) {
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
-    val user = currentUser
-    if (user == null) {
-        AuthScreen(onAuthSuccess = { /* AuthStateListener drives transition automatically */ })
-    } else {
-        key(user.uid) {
-            AuthenticatedMarketplaceApp(
-                currentUserId = user.uid,
-                userDisplayName = user.displayName.orEmpty(),
-                userEmail = user.email,
-                userPhotoUrl = user.photoUrl?.toString()
-            )
-        }
-    }
-}
-
-@Composable
-private fun AuthenticatedMarketplaceApp(
-    currentUserId: String,
-    userDisplayName: String,
-    userEmail: String?,
-    userPhotoUrl: String?
+fun BelgaumSwapsApp(
+    viewModel: MarketplaceViewModel = viewModel()
 ) {
-    val viewModel: MarketplaceViewModel = viewModel(
-        key = currentUserId,
-        factory = viewModelFactory {
-            initializer {
-                val app = checkNotNull(this[APPLICATION_KEY]) {
-                    "APPLICATION_KEY missing from CreationExtras"
-                }
-                val databaseId = app.getString(R.string.firestore_database_id)
-                val db = FirebaseFirestore.getInstance(databaseId)
-                MarketplaceViewModel(
-                    repository = BelgaumSwapsRepository(db),
-                    currentUserId = currentUserId,
-                    initialUserName = userDisplayName,
-                    initialUserPhotoUrl = userPhotoUrl
-                )
-            }
-        }
-    )
-
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
-
+    val currentUserId = viewModel.currentUserId
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -410,8 +352,8 @@ private fun AuthenticatedMarketplaceApp(
                             }
                             ProfileScreen(
                                 userProfileState = userProfileState,
-                                fallbackName = userDisplayName,
-                                userEmail = userEmail,
+                                fallbackName = viewModel.resolvedDisplayName(),
+                                userEmail = "Belgaum Community Prototype",
                                 myListings = myListings,
                                 onUpdateProfile = viewModel::updateUserProfile,
                                 onOpenListing = { id -> navController.navigate("listing/$id") },
@@ -419,9 +361,7 @@ private fun AuthenticatedMarketplaceApp(
                                     pendingAddType = type
                                     navigateTopLevel(ROUTE_ADD)
                                 },
-                                onSignOut = {
-                                    signOutUser(credentialManager = credentialManager, scope = scope)
-                                }
+                                onSignOut = null
                             )
                         }
 
